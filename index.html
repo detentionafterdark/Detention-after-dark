@@ -866,7 +866,7 @@ function cleanText(text){
    let k=b+1;while(k<chars.length&&norm[k]===norm[b])hide[k++]=true;p=flat.indexOf(w,p+1)}}
  return chars.map((c,k)=>hide[k]&&!/\s/.test(c)?'#':c).join('');
 }
-const REPORT_EMAIL='PUT-YOUR-EMAIL-HERE';
+const REPORT_EMAIL='nazarenocalmajohn@gmail.com';
 // ---------- multiplayer: friends-only rooms, host runs the monster ----------
 const MP={on:false,host:false,playing:false,peer:null,hostConn:null,conns:new Map(),roster:[],others:{},me:'',code:'',region:'asia',diff:'normal',
  mic:null,calls:new Map(),audio:new Map(),hear:true,muted:new Set(),safe:0,sendT:0,taken:new Set(),log:[],mode:'create',digits:''};
@@ -897,10 +897,10 @@ async function go(){
  try{await loadPeer()}catch(e){fail('Could not load multiplayer. Check your internet, and use your own website link.');return}
  if(attempt!==MP.attempt||state!=='mp')return;
  if(!window.RTCPeerConnection&&!window.Peer.mock){fail('This browser does not support multiplayer.');return}
- const host=MP.mode==='create';let peer;
- try{peer=host?new Peer(roomId(MP.region,MP.code)):new Peer()}catch(e){fail('Multiplayer is blocked here. Open the game from your own website.');return}
+ const host=MP.mode==='create';let peer;const opt={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:4}};
+ try{peer=host?new Peer(roomId(MP.region,MP.code),opt):new Peer(opt)}catch(e){fail('Multiplayer is blocked here. Open the game from your own website.');return}
  MP.peer=peer;
- const timer=setTimeout(()=>{if(MP.peer===peer&&!MP.on)fail('No answer. Check your internet or try the same Wi-Fi as your friend.')},20000);
+ const timer=setTimeout(()=>{if(MP.peer===peer&&!MP.on)fail('Could not connect to the room. Make sure the host is waiting in the lobby, you both picked the same region and code, and try again. Mobile data may work better.')},30000);
  peer.on('open',id=>{if(MP.peer!==peer)return;MP.me=id;
   if(host){clearTimeout(timer);MP.on=true;MP.host=true;MP.roster=[{id,c:0}];MP.log=[];say_('Room created. Share the code with friends only.');toLobby()}
   else{status('Joining the room...');const c=peer.connect(roomId(MP.region,MP.code),{reliable:true});MP.hostConn=c;

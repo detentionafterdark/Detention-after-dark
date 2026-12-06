@@ -91,10 +91,10 @@ p{margin:0;max-width:52ch;line-height:1.4;font-size:14px}
 #feed{position:absolute;z-index:6;pointer-events:none;left:max(16px,var(--sl));top:calc(var(--st) + 84px);max-width:34%;font-size:12px;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}
 #tags{position:absolute;inset:0;pointer-events:none;z-index:1}#tags b{position:absolute;transform:translate(-50%,-100%);font-size:12px;text-shadow:0 1px 3px #000,0 0 3px #000;white-space:nowrap}
 #chatbox{position:absolute;z-index:20;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 8px);max-width:460px;margin:auto;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px;box-sizing:border-box}
+#safety{font-size:12px;display:flex;flex-wrap:wrap;gap:6px;padding:4px}#safety button{font-size:12px;margin:0 2px}
 #chatlog{height:110px;overflow-y:auto;font-size:13px;overflow-wrap:anywhere;touch-action:pan-y;-webkit-user-select:text;user-select:text}
 #chatForm{display:flex;gap:6px;margin-top:6px}#chatText{flex:1;min-width:0;font:inherit;font-size:16px;padding:7px;border-radius:6px;border:1px solid var(--line);background:var(--night);color:var(--chalk);-webkit-user-select:text;user-select:text}
 #chatForm button{border-radius:6px;border:0;font-weight:800;padding:0 12px;background:var(--pass);color:#1b1500}#chatForm #chatClose{background:var(--night);color:var(--chalk)}
-#ask{position:absolute;z-index:9;left:50%;bottom:calc(var(--sb) + 12px);transform:translateX(-50%);background:var(--panel);border:2px solid var(--pass);border-radius:10px;padding:10px 14px;text-align:center;font-size:13px;white-space:nowrap;display:flex;flex-direction:column;gap:8px}
 </style>
 <div id="stage"><div id="game">
  <canvas id="view" aria-label="First-person view of the school"></canvas>
@@ -153,6 +153,7 @@ p{margin:0;max-width:52ch;line-height:1.4;font-size:14px}
  <div id="mpMenu" class="screen" hidden>
   <h2>Multiplayer</h2>
   <label>Select region <select id="region"></select></label>
+  <label class="dim"><input type="checkbox" id="terms"> I am 13 or older and I agree to be kind. No bad words, bullying or sharing personal info. Bad words are hidden as ####. I can Mute or Report anyone.</label>
   <div class="line"><button class="btn main" id="create">Create room</button><button class="btn main" id="join">Join room</button></div>
   <p class="dim">Play only with people you know. Don't share personal details in chat or voice. Players connect directly, so their network address can be seen by others in the room. Needs internet.</p>
   <p id="menuStatus" role="status"></p>
@@ -174,13 +175,12 @@ p{margin:0;max-width:52ch;line-height:1.4;font-size:14px}
  </div>
  <div id="mpbar" hidden><button id="chatBtn">CHAT</button><button id="micBtn">MIC OFF</button><button id="hearBtn">SOUND ON</button></div>
  <div id="feed" hidden></div>
- <div id="ask" hidden><span>Someone wants to join.<br>Only allow if it is your friend.</span><div class="line"><button class="btn main" id="allow">Allow</button><button class="btn" id="deny">Deny</button></div></div>
  <div id="settings" class="screen" hidden>
   <div class="bar"><div class="line" id="tabs" role="tablist"></div><button class="btn main" id="done">Done</button></div>
   <div id="list"></div>
  </div>
 </div>
-<div id="chatbox" hidden><div id="chatlog"></div><form id="chatForm"><input id="chatText" maxlength="120" placeholder="Message your room" autocomplete="off"><button>Send</button><button type="button" id="chatClose">Close</button></form></div>
+<div id="chatbox" hidden><div id="safety"></div><div id="chatlog"></div><form id="chatForm"><input id="chatText" maxlength="120" placeholder="Message your room" autocomplete="off"><button>Send</button><button type="button" id="chatClose">Close</button></form></div>
 </div>
 <script>
 "use strict";
@@ -806,9 +806,70 @@ const KEYMAP={KeyE:'use',KeyF:'light',KeyG:'flash',KeyQ:'throw',KeyC:'sneak',Key
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='Escape')pause();else if(state==='play'&&!e.repeat&&KEYMAP[e.code])actions[KEYMAP[e.code]]()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('resize',resize);
+// ---------- word filter: bad words become ##### (many languages, simple tricks like f.u.c.k and fvck) ----------
+// STRONG words are caught even inside other text or spread out with spaces. WORD entries only match a whole word, so normal words stay safe.
+const BAD_STRONG=`fuck fuk fck fuq phuck shit shyt bitch biatch bastard asshole arsehole dickhead cocksuck motherf cunts blowjob handjob jizz whore slut nigger nigga niggr faggot retard wanker bollock dumbass jackass dipshit bullshit horseshit butthole buttocks vagina penis testicle scrotum clitoris genitals masturbat orgasm erection pornhub porno sperm semen dildo rapist pedo paedo molest kill yourself killyourself
+puta puto putas putos putaque mierda joder coño cono cabron cabrona pendej verga chingad chingar chinga pinche polla cojon marica maricon hijueputa hijodeputa gilipoll carajo zorra mamada
+caralho buceta boceta filhodaputa foda-se fodase merda cacete piroca viado vadia arrombado
+merde putain salope connard connasse encule niquer nique couille chatte bordel branleur pute
+scheisse scheiße scheisz arschloch wichser fotze hurensohn ficken kacke schlampe mistkerl titten pimmel
+cazzo stronz vaffanculo puttana troia minchia coglione
+blyat blyad suka pizd nahui nahuy ebat pidor pidar mudak
+sikerim siktir orospu pezevenk yarrak amcik kahpe
+klootzak kanker tering
+kurwa pierdol jebac skurwysyn
+fitta knulla
+putangina putanginamo tangina tanginamo pukinangina puking pakyu pakshet tarantado punyeta kantot hindot salsal jakol tamod bayag burat lintik
+anjing bangsat kontol memek ngentot bajingan jancok jancuk goblok tolol pantek
+madarchod behenchod bhosd chutiya chutiye gaandu randi harami
+ditme ditmemay vcl
+сука суки сучк хуй хуе хуя хуё пизд блят бляд ебан ебат ебл ёбан мудак мудил гондон залуп шлюх пидор пидар говно дерьм
+操你 肏 他妈的 他媽的 傻逼 傻屄 煞笔 草泥马 妈逼 婊子 鸡巴 雞巴 屄 阴茎 阴道 去死
+くそ クソ ちんこ ちんぽ まんこ 死ね きちがい
+씨발 시발 병신 개새끼 좆 씹 지랄 보지 자지
+كسمك كس امك شرموط عرص قحبة ابن الكلب
+זין כוס אמק בן זונה בנזונה שרמוטה מניאק
+เหี้ย ควย แม่ง ไอ้สัตว์
+γαμω μαλακα πουτανα αρχιδια`.split(/\s+/);
+const BAD_WORD=`ass arse dick cock cunt pussy twat prick piss pissed tits tit titty titties boob boobs nipple nipples anus anal penis cum horny porn porno sex sexy nude nudes naked rape raped rapes fag fags retarded hoe milf kys wtf stfu bollocks slag
+culo teta tetas pene concha cojones coño
+puta pute
+cu viado buceta rola
+schwanz muschi hure
+cul figa
+kut lul hoer
+dupa cipa chuj
+kuk hora
+amk got
+puta gago gaga ulol puki etits
+lund lauda gandu
+dit loz lon cac
+zib`.split(/\s+/).filter(w=>w&&!['cu','rola','got','dit','lon','cac','zib','loz','cul','ass','hoe','wtf','stfu','tanga','bobo','dupa','hora','kuk','bite','concha','sexy','sex','naked','nude','nudes','porn'].includes(w)).concat(['ass','arse','hoe','sex','sexy','porn','nude','nudes','naked','bite','cu']);
+// short or easy-to-confuse entries above are filtered out and added back only when they are whole words; a few too-common ones stay out on purpose
+const BAD_WORD_SET=new Set(BAD_WORD.map(w=>w.toLowerCase()));
+const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i','+':'t','€':'e','ø':'o','đ':'d','ł':'l','ß':'ss','ı':'i'};
+const isLetter=c=>/\p{L}/u.test(c);
+const squeeze=s=>s.replace(/(.)\1+/gu,'$1');
+const STRONG_Q=BAD_STRONG.filter(Boolean).map(w=>squeeze(w.toLowerCase().normalize('NFD').replace(/[̀-ͯ\-]/g,'')));
+function cleanText(text){
+ const chars=Array.from(String(text));const norm=chars.map(ch=>{let d=ch.toLowerCase();d=LEET[d]||d.normalize('NFD').replace(/[̀-ͯ]/g,'');return LEET[d]||d});
+ const hide=new Array(chars.length).fill(false);
+ // 1) whole words
+ let i=0;while(i<chars.length){if(!isLetter(norm[i][0]||'')){i++;continue}let j=i,w='';while(j<chars.length&&isLetter(norm[j][0]||'')){w+=norm[j];j++}
+  if(BAD_WORD_SET.has(w)||BAD_WORD_SET.has(squeeze(w))&&w.length>3)for(let k=i;k<j;k++)hide[k]=true;i=j}
+ // 2) strong words anywhere, even with spaces or dots between the letters, or stretched like fuuuck
+ const letters=[],at=[];chars.forEach((c,k)=>{if(isLetter(norm[k][0]||'')){for(const ch of norm[k]){letters.push(ch);at.push(k)}}});
+ const sq=[],sqAt=[];letters.forEach((c,k)=>{if(sq[sq.length-1]!==c){sq.push(c);sqAt.push(at[k])}else sqAt[sqAt.length-1]=sqAt[sqAt.length-1]});
+ const flat=sq.join('');
+ for(const w of STRONG_Q){if(w.length<2)continue;let p=flat.indexOf(w);while(p>=0){const a=sqAt[p],b=sqAt[p+w.length-1];for(let k=a;k<=b;k++)if(isLetter(norm[k][0]||'')||/[\s._\-*]/.test(chars[k]))hide[k]=true;
+   // a stretched word can hide extra copies of its last letter
+   let k=b+1;while(k<chars.length&&norm[k]===norm[b])hide[k++]=true;p=flat.indexOf(w,p+1)}}
+ return chars.map((c,k)=>hide[k]&&!/\s/.test(c)?'#':c).join('');
+}
+const REPORT_EMAIL='PUT-YOUR-EMAIL-HERE';
 // ---------- multiplayer: friends-only rooms, host runs the monster ----------
 const MP={on:false,host:false,playing:false,peer:null,hostConn:null,conns:new Map(),roster:[],others:{},me:'',code:'',region:'asia',diff:'normal',
- mic:null,calls:new Map(),audio:new Map(),hear:true,pending:[],safe:0,sendT:0,taken:new Set(),log:[],mode:'create',digits:''};
+ mic:null,calls:new Map(),audio:new Map(),hear:true,muted:new Set(),safe:0,sendT:0,taken:new Set(),log:[],mode:'create',digits:''};
 const COLORS=[['Red','#e0483c'],['Blue','#3c7de0'],['Green','#2fae5a'],['Yellow','#e8b422']];
 const REGIONS=[['asia','Asia'],['eu','Europe'],['na','North America'],['sa','South America'],['oc','Oceania']];
 const roomId=(r,c)=>`dadark-v1-${r}-${c}`;
@@ -820,7 +881,7 @@ function loadPeer(){
  return get('https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js').catch(()=>get('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'));
 }
 function mpScreen(id){for(const s of['mpMenu','mpCode','mpLobby'])$(s).hidden=s!==id;if(id){for(const s of['title','how','pause','end','settings'])$(s).hidden=true;$('hud').hidden=true}mpChrome()}
-function mpChrome(){$('mpbar').hidden=!MP.on;$('feed').hidden=!MP.on;if(!MP.on){$('chatbox').hidden=true;$('ask').hidden=true;$('tags').innerHTML=''}}
+function mpChrome(){$('mpbar').hidden=!MP.on;$('feed').hidden=!MP.on;if(!MP.on){$('chatbox').hidden=true;$('tags').innerHTML=''}}
 function status(s){$('codeStatus').textContent=s;$('menuStatus').textContent=s}
 function openMenu(){state='mp';status('');mpScreen('mpMenu')}
 function openCode(mode){
@@ -842,7 +903,7 @@ async function go(){
  const timer=setTimeout(()=>{if(MP.peer===peer&&!MP.on)fail('No answer. Check your internet or try the same Wi-Fi as your friend.')},20000);
  peer.on('open',id=>{if(MP.peer!==peer)return;MP.me=id;
   if(host){clearTimeout(timer);MP.on=true;MP.host=true;MP.roster=[{id,c:0}];MP.log=[];say_('Room created. Share the code with friends only.');toLobby()}
-  else{status('Asking the host to let you in...');const c=peer.connect(roomId(MP.region,MP.code),{reliable:true});MP.hostConn=c;
+  else{status('Joining the room...');const c=peer.connect(roomId(MP.region,MP.code),{reliable:true});MP.hostConn=c;
    c.on('open',()=>c.send({t:'join'}));c.on('data',d=>{if(d&&d.t==='welcome')clearTimeout(timer);fromHost(d)});c.on('close',()=>{if(MP.hostConn===c)fail('The host left or the connection was lost.')})}});
  peer.on('error',e=>{if(MP.peer!==peer)return;
   if(e.type==='unavailable-id')fail('That code is already in use. Pick another one.');
@@ -853,24 +914,18 @@ async function go(){
 }
 function incoming(c){
  c.on('data',d=>{if(!d||typeof d!=='object')return;
-  if(d.t==='join'){if(MP.conns.has(c.peer)||MP.pending.includes(c))return;
+  if(d.t==='join'){if(MP.conns.has(c.peer))return;
    if(MP.playing){c.send({t:'no',why:'That game already started. Try again after it ends.'});return}
-   if(MP.roster.length+MP.pending.length>=4){c.send({t:'no',why:'That room is full.'});return}
-   MP.pending.push(c);askNext();return}
+   if(MP.roster.length>=4){c.send({t:'no',why:'That room is full.'});return}
+   admit(c);return}
   if(MP.conns.get(c.peer)===c)fromPlayer(c.peer,d)});
  c.on('close',()=>drop(c.peer,c));
 }
-function askNext(){$('ask').hidden=!MP.pending.length;if(MP.pending.length)tone(880,.2,.2,'triangle',1320)}
-function answer(yes){
- const c=MP.pending.shift();if(!c)return askNext();
- if(!yes)c.send({t:'no',why:'The host did not let you in.'});
- else if(MP.playing)c.send({t:'no',why:'That game already started.'});
- else{const used=MP.roster.map(p=>p.c),col=[0,1,2,3].find(i=>!used.includes(i));MP.conns.set(c.peer,c);MP.roster.push({id:c.peer,c:col});
-  c.send({t:'welcome',roster:MP.roster,night,diff:S.diff});sendAll({t:'roster',roster:MP.roster});system(`${nameOf(c.peer)} joined.`);rosterChanged()}
- askNext();
+function admit(c){
+ const used=MP.roster.map(p=>p.c),col=[0,1,2,3].find(i=>!used.includes(i));MP.conns.set(c.peer,c);MP.roster.push({id:c.peer,c:col});
+ c.send({t:'welcome',roster:MP.roster,night,diff:S.diff});sendAll({t:'roster',roster:MP.roster});system(`${nameOf(c.peer)} joined.`);rosterChanged();tone(880,.2,.2,'triangle',1320);
 }
 function drop(id,c){
- const i=MP.pending.indexOf(c);if(i>=0){MP.pending.splice(i,1);askNext()}
  if(MP.conns.get(id)!==c)return;const who=nameOf(id);
  MP.conns.delete(id);MP.roster=MP.roster.filter(p=>p.id!==id);delete MP.others[id];sendAll({t:'roster',roster:MP.roster});system(`${who} left.`);rosterChanged();
 }
@@ -895,7 +950,7 @@ function drawLobby(){
 function toLobby(){state='mp';MP.playing=false;build();clearInput();$('cover').hidden=true;$('caption').hidden=true;$('skip').hidden=true;$('fade').style.opacity=0;mpScreen('mpLobby');drawLobby()}
 function leaveRoom(toTitle_=true){
  MP.attempt=(MP.attempt||0)+1;micOff();for(const id of[...MP.audio.keys()])stopVoice(id);
- const peer=MP.peer;MP.peer=null;MP.hostConn=null;MP.on=MP.host=MP.playing=false;MP.conns.clear();MP.pending=[];MP.roster=[];MP.others={};MP.log=[];drawLog();
+ const peer=MP.peer;MP.peer=null;MP.hostConn=null;MP.on=MP.host=MP.playing=false;MP.conns.clear();MP.roster=[];MP.others={};MP.log=[];drawLog();
  if(peer)try{peer.destroy()}catch(e){}
  mpScreen(null);if(toTitle_)toTitle();
 }
@@ -937,7 +992,7 @@ function fromHost(d){
 }
 function fromPlayer(id,d){
  if(d.t==='p'&&MP.playing)remote(id,d);
- else if(d.t==='chat'){const text=String(d.text).slice(0,120);addChat(id,text);sendAll({t:'chat',from:id,text})}
+ else if(d.t==='chat'){const text=cleanText(String(d.text).slice(0,120));addChat(id,text);sendAll({t:'chat',from:id,text})}
  else if(d.t==='flash'&&MP.playing)applyFlash(num(d.x,0,N),num(d.y,0,NH),num(d.a,-1e4,1e4));
  else if(d.t==='noise'&&MP.playing)applyNoise(num(d.x,0,N),num(d.y,0,NH));
 }
@@ -1027,7 +1082,7 @@ function drawTags(vp){
 // ----- chat -----
 function say_(s){system(s)}
 function system(text){MP.log.push({from:null,text});drawLog()}
-function addChat(from,text){if(!MP.roster.some(p=>p.id===from))return;MP.log.push({from,text:String(text).slice(0,120)});if(from!==MP.me)tone(660,.08,.1,'triangle');drawLog()}
+function addChat(from,text){if(!MP.roster.some(p=>p.id===from)||MP.muted.has(from))return;MP.log.push({from,text:cleanText(String(text).slice(0,120))});if(from!==MP.me)tone(660,.08,.1,'triangle');drawLog()}
 function drawLog(){
  MP.log=MP.log.slice(-30);
  for(const[box,n]of[[$('feed'),3],[$('chatlog'),30]]){box.innerHTML='';
@@ -1035,10 +1090,21 @@ function drawLog(){
  $('chatlog').scrollTop=1e6;
 }
 function sendChat(){
- const text=$('chatText').value.trim().slice(0,120);if(!text||!MP.on)return;$('chatText').value='';
+ const text=cleanText($('chatText').value.trim().slice(0,120));if(!text||!MP.on)return;$('chatText').value='';
  if(MP.host){addChat(MP.me,text);sendAll({t:'chat',from:MP.me,text})}else{toHost({t:'chat',text})}
 }
-function toggleChat(show_){$('chatbox').hidden=!show_;if(show_){clearInput();drawLog()}else $('chatText').blur()}
+function drawSafety(){
+ const box=$('safety');box.innerHTML='';
+ for(const p of MP.roster){if(p.id===MP.me)continue;
+  const w=document.createElement('span'),n=document.createElement('b');n.textContent=nameOf(p.id)+' ';n.style.color=COLORS[p.c][1];
+  const mu=document.createElement('button');mu.type='button';mu.textContent=MP.muted.has(p.id)?'Unmute':'Mute';
+  mu.onclick=()=>{if(MP.muted.has(p.id))MP.muted.delete(p.id);else MP.muted.add(p.id);const a=MP.audio.get(p.id);if(a)a.muted=MP.muted.has(p.id)||!MP.hear;drawSafety()};
+  const rp=document.createElement('button');rp.type='button';rp.textContent='Report';
+  rp.onclick=()=>{MP.muted.add(p.id);const a=MP.audio.get(p.id);if(a)a.muted=true;system(nameOf(p.id)+' is muted and reported. Email '+REPORT_EMAIL+' with the room code and what happened.');drawSafety();
+   try{location.href='mailto:'+REPORT_EMAIL+'?subject='+encodeURIComponent('Report: Detention After Dark player')+'&body='+encodeURIComponent('Room '+MP.code+', player '+nameOf(p.id)+'. What happened: ')}catch(e){}};
+  w.append(n,mu,rp);box.append(w)}
+}
+function toggleChat(show_){$('chatbox').hidden=!show_;if(show_){clearInput();drawLog();drawSafety()}else $('chatText').blur()}
 // ----- voice (off until you turn it on) -----
 async function toggleMic(){
  if(MP.mic){micOff();system('Your mic is off.');return}
@@ -1060,10 +1126,9 @@ function toggleHear(){MP.hear=!MP.hear;for(const a of MP.audio.values()){a.muted
 for(const[v,n]of REGIONS)$('region').add(new Option(n,v));
 for(const k of['1','2','3','4','5','6','7','8','9','0']){const b=document.createElement('button');b.className='key';b.textContent=k;b.onclick=()=>{if(MP.digits.length<4&&!MP.peer){MP.digits+=k;drawDigits()}};$('pad').append(b)}
 $('del').onclick=()=>{if(!MP.peer){MP.digits=MP.digits.slice(0,-1);drawDigits()}};
-$('multi').onclick=openMenu;$('create').onclick=()=>openCode('create');$('join').onclick=()=>openCode('join');
+$('multi').onclick=openMenu;const needTerms=mode=>{if(!$('terms').checked){status('Please tick the box first.');return}openCode(mode)};$('create').onclick=()=>needTerms('create');$('join').onclick=()=>needTerms('join');
 $('menuBack').onclick=()=>{mpScreen(null);toTitle()};$('codeBack').onclick=()=>{leaveRoom(false);openMenu()};
 $('go').onclick=go;$('mpStart').onclick=startMatch;$('mpLeave').onclick=()=>leaveRoom();
-$('allow').onclick=()=>answer(true);$('deny').onclick=()=>answer(false);
 $('chatBtn').onclick=()=>toggleChat($('chatbox').hidden);$('chatClose').onclick=()=>toggleChat(false);
 $('chatForm').onsubmit=e=>{e.preventDefault();sendChat()};$('micBtn').onclick=toggleMic;$('hearBtn').onclick=toggleHear;
 addEventListener('pagehide',()=>{if(MP.peer)try{MP.peer.destroy()}catch(e){}});

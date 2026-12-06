@@ -1,4 +1,4 @@
-const C='dad-376eae5c';
+const C='dad-53f9d2dc';
 const F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','privacy.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));

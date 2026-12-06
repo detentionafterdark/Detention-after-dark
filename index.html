@@ -897,7 +897,7 @@ async function go(){
  try{await loadPeer()}catch(e){fail('Could not load multiplayer. Check your internet, and use your own website link.');return}
  if(attempt!==MP.attempt||state!=='mp')return;
  if(!window.RTCPeerConnection&&!window.Peer.mock){fail('This browser does not support multiplayer.');return}
- const host=MP.mode==='create';let peer;const opt={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:4}};
+ const host=MP.mode==='create';let peer;const opt={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'stun:stun.relay.metered.ca:80'},{urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:'52368102cef4703b8fba8ac4',credential:'Wy65oGYw0fO2slVx'}],iceCandidatePoolSize:4}};
  try{peer=host?new Peer(roomId(MP.region,MP.code),opt):new Peer(opt)}catch(e){fail('Multiplayer is blocked here. Open the game from your own website.');return}
  MP.peer=peer;
  const timer=setTimeout(()=>{if(MP.peer===peer&&!MP.on)fail('Could not connect to the room. Make sure the host is waiting in the lobby, you both picked the same region and code, and try again. Mobile data may work better.')},30000);
